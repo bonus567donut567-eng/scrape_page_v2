@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -175,8 +176,8 @@ def _driver_major(executable: Path) -> int | None:
     return None
 
 
-def ensure_local_chromedriver(*, allow_download: bool = False) -> Path:
-    """Prepare one matching driver during setup; runtime never downloads it."""
+def ensure_local_chromedriver(*, allow_download: bool = True) -> Path:
+    """Reuse the local driver or refresh it when Chrome changes major version."""
     browser = require_runtime_browser_executable()
     browser_major = _chrome_major(browser)
     configured = os.getenv("SCRAPE_PAGE_CHROMEDRIVER", "").strip()
@@ -195,6 +196,7 @@ def ensure_local_chromedriver(*, allow_download: bool = False) -> Path:
     else:
         result = SeleniumManager().binary_paths([
             "--browser", "chrome", "--browser-path", browser,
+            "--avoid-browser-download", "--skip-driver-in-path",
         ])
         source = Path(str(result.get("driver_path", ""))).expanduser().resolve()
     if not source.is_file():
@@ -204,7 +206,13 @@ def ensure_local_chromedriver(*, allow_download: bool = False) -> Path:
             f"ChromeDriver ไม่ตรงรุ่น Chrome {browser_major}: {source}"
         )
     local.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, local)
+    with tempfile.NamedTemporaryFile(dir=local.parent, delete=False) as temporary:
+        staged_driver = Path(temporary.name)
+    try:
+        shutil.copy2(source, staged_driver)
+        staged_driver.replace(local)
+    finally:
+        staged_driver.unlink(missing_ok=True)
     return local
 
 
@@ -239,7 +247,7 @@ def create_selenium_driver(
     *,
     headless: bool = True,
     profile_path: Path = PROFILE_PATH,
-    allow_driver_download: bool = False,
+    allow_driver_download: bool = True,
 ):
     """Create Selenium Chrome with an explicit local driver and persistent profile."""
     from selenium import webdriver

@@ -31,6 +31,7 @@ python -m playwright install chromium
 ```
 
 ขั้นตอนติดตั้งจะสร้าง Chrome profile และตรวจ ChromeDriver แบบ headless โดยอัตโนมัติ
+เมื่อเริ่ม scrape โปรแกรมจะใช้ Chrome ที่ติดตั้งบนเครื่อง และเตรียม ChromeDriver ที่ตรงรุ่นให้อัตโนมัติถ้าไดรเวอร์ในโปรเจกต์หายหรือรุ่นหลักเปลี่ยน การดาวน์โหลดไดรเวอร์ต้องใช้อินเทอร์เน็ต
 ไม่ต้องล็อกอิน Facebook และระบบเก็บ runtime ไว้ใน `chrome-profile/` (ไม่ขึ้น Git)
 และจำกัด/ล้างเฉพาะ cache ที่สร้างใหม่ได้เมื่อเกิน 400 MB โดยไม่ลบ cookies หรือสถานะ login
 
